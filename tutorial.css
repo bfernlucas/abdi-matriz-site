@@ -1,0 +1,19 @@
+/* ===== Matriz de priorização da carteira · modo tutorial =====
+   Mesma linguagem do site (fundo branco, Poppins, azul para ação, amarelo para atenção).
+   O destaque do tour é um anel amarelo com o resto da tela escurecido; a seta liga o cartão ao destaque. */
+.tut-tag{background:var(--yellow);color:var(--ink);font-weight:600}
+.tut-convite{display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 24px;padding:16px 20px;border:1px solid var(--accent-line);border-left:6px solid var(--accent);border-radius:var(--r-l);background:var(--accent-soft);color:var(--ink)}
+.tut-convite>div:first-child{flex:1 1 420px}
+.tour{position:fixed;inset:0;z-index:1000;pointer-events:none}
+.tour-foco{position:fixed;border:4px solid var(--yellow);border-radius:var(--r-l);box-shadow:0 0 0 9999px rgba(29,36,51,.55);transition:left .25s,top .25s,width .25s,height .25s}
+.tour.vai .tour-foco,.tour.vai .tour-cartao,.tour.vai .tour-seta{opacity:0}
+.tour-seta{position:fixed;inset:0;width:100%;height:100%;overflow:visible}
+.tour-seta line{stroke:var(--yellow);stroke-width:4;marker-end:url(#tour-ponta)}
+.tour-seta path{fill:var(--yellow)}
+.tour-cartao{position:fixed;width:min(400px,calc(100vw - 32px));padding:20px 22px;background:#fff;border-top:6px solid var(--accent);border-radius:var(--r-xl);box-shadow:0 12px 36px rgba(29,36,51,.35);color:var(--ink-2);pointer-events:auto}
+.tour-cartao h2{font:600 18px/26px var(--f);color:var(--ink);margin:6px 0 8px}
+.tour-cartao p{margin:0 0 8px}
+.tour-num{font:500 13px/20px var(--f);color:var(--ink-3)}
+.tour-num span{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-right:6px;border-radius:50%;background:var(--accent);color:#fff;font-weight:600}
+.tour-cartao .acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media print{.tour,.tut-convite{display:none!important}}

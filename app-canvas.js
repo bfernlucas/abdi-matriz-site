@@ -249,7 +249,7 @@ async function cvArquivar(code){
 
 /* documentos que o leitor oferece: os PDF originais (só no banco, com arquivos) e o Canvas em folhas */
 function leitorAbas(c){
-  const d=S.canvas[c.code]||null, ax=d&&!window.SEM_ARQUIVOS&&S.modo==="nuvem"&&Array.isArray(d.anexos)?d.anexos:[];
+  const d=S.canvas[c.code]||null, ax=d&&!window.SEM_ARQUIVOS&&(S.modo==="nuvem"||S.modo==="tutorial")&&Array.isArray(d.anexos)?d.anexos:[];
   return [...ax.map((x,i)=>({k:"p"+i,t:x.gerado?"PDF do cadastro":"PDF "+(x.ciclo||i+1),pdf:x})),{k:"c",t:d&&d.cv?"Canvas cadastrado":"Resumo"}]; }
 function leitorCanvas(c){
   const abas=leitorAbas(c), at=abas.find(a=>a.k===R.doc)||abas[0], chave=c.code+":"+at.k;
