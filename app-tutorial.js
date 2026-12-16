@@ -59,7 +59,7 @@ Dados.urlArquivo=async function(u){ if(!this._tut) return _urlArquivoOrig.call(t
 /* sub: "tutorial" ou "simulacao"; montar: null (retoma a cópia da aba), "aval" (tutorial com a avaliação), "zero" (tutorial zerado) ou "nova" (simulação do início) */
 async function tutEntrar(sub,montar){
   sub=sub||"tutorial"; tourFechar(); S.carregando=true; render();
-  try{ const d=await Dados.abrirTreino(sub,montar); S.base=d.base; S.est=d.est; S.canvas=d.canvas||{}; S.ciclo=d.ciclo||{}; S.modo="tutorial"; S.cenario=1; TUT.sub=sub; R={};
+  try{ const d=await Dados.abrirTreino(sub,montar); S.base=d.base; S.est=d.est; S.canvas=d.canvas||{}; S.ciclo=d.ciclo||{}; S.modo="tutorial"; S.cenario=1; TUT.sub=sub; R={}; S.vista.aba7="";
     try{ sessionStorage.setItem(TUT.chaveModo,sub); sessionStorage.removeItem("matriz.modo"); }catch(e){} }
   catch(err){ console.error(err); S.carregando=false; aviso("Não foi possível abrir. Entre com o seu login e tente de novo."); return; }
   S.carregando=false;
@@ -97,7 +97,7 @@ vInicio=function(M){ _vInicioOrig(M); let fechado=false; try{ fechado=localStora
 
 ACOES.tutAvisoFechar=()=>{ try{ localStorage.setItem("matriz.tutorial.avisoFechado2","1"); }catch(e){} render(); };
 const limpaTreino=()=>{ try{ sessionStorage.removeItem(TUT.chaveModo); Object.values(TUT.chaves).forEach(k=>sessionStorage.removeItem(k)); }catch(e){} Dados._tut=false; };
-ACOES.tutSair=async()=>{ tourFechar(); limpaTreino(); S.modo=null; S.base={}; S.est={}; S.canvas={}; S.cenario=1; S.usuario.papel=UGE;
+ACOES.tutSair=async()=>{ tourFechar(); limpaTreino(); S.modo=null; S.vista.aba7=""; S.base={}; S.est={}; S.canvas={}; S.cenario=1; S.usuario.papel=UGE;
   if(Dados.sb){ const {data}=await Dados.sb.auth.getSession(); if(data&&data.session){ ir("#/"); return _abrirNuvemOrig(data.session); } }
   ir("#/"); render(); };
 ACOES.treino=d=>{ if(d.v===TUT.sub) return; tutEntrar(d.v,d.v==="simulacao"?"nova":null); };

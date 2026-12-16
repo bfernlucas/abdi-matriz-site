@@ -15,7 +15,7 @@ const clone=o=>JSON.parse(JSON.stringify(o||{}));
 const minus=t=>t.charAt(0).toLowerCase()+t.slice(1);
 
 const S={modo:null,usuario:{nome:"Visitante",papel:UGE},base:{},est:{},canvas:{},ciclo:{},cenario:1,sens:{},erro:"",carregando:false,
-  vista:{grupo:"missao",busca:"",aba1:"ciclo",aba7:"lista",abaS:"resumo",dobras:{}}};   /* vista: como a pessoa escolheu ver (agrupamento do quadro, busca, aba, dobras abertas); vale até sair */   /* canvas: os Canvas como estão guardados, com os rascunhos */
+  vista:{grupo:"missao",busca:"",aba1:"ciclo",aba7:"",abaS:"resumo",dobras:{}}};   /* vista: como a pessoa escolheu ver (agrupamento do quadro, busca, aba, dobras abertas); vale até sair */   /* canvas: os Canvas como estão guardados, com os rascunhos */
 let R={}, ROTA=[], ROTA_ANT=null, _rec=null;
 const TELAS={}, ACOES={};
 const rget=(k,d)=>{ const v=k.split(".").reduce((o,p)=>o==null?o:o[p],R); return v==null?d:v; };
