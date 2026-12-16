@@ -532,3 +532,9 @@ small.pre{white-space:pre-line}
   body.imprime-canvas .folha{box-shadow:none;aspect-ratio:auto;min-height:0;break-after:page;page:canvas}
 }
 @page canvas{size:A4 landscape;margin:12mm}
+
+/* etapa 5: cartões das duas leituras, com o rótulo numa linha só */
+.fila li.leit-li{grid-template-columns:minmax(6.5em,auto) 1fr;align-items:center}
+.fila li.leit-li .nm{white-space:nowrap}
+.fila li.leit-li .leit-est{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.35rem .6rem;text-align:right}
+@media (max-width:640px){.fila li.leit-li{grid-template-columns:1fr}.fila li.leit-li .leit-est{justify-content:flex-start;text-align:left}}

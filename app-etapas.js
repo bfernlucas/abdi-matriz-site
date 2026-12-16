@@ -197,7 +197,7 @@ TELAS[5]=c=>{
   return `<section class="bloco">${cabProjeto(c,5)}
     ${fora?`<p class="nota at espaco-p">Canvas de unidade ligada à Presidência: a segunda leitura é de um leitor de fora da linha da Presidência.</p>`:""}
     <p class="espaco-p"><b>Aderência à missão:</b> ${nt.A??"—"} <span class="meta">(da árvore: ${esc(ARV_TXT[(e.arvore||{}).saida]||"ainda não percorrida")})</span></p>
-    <ol class="fila espaco-p"><li style="grid-template-columns:1fr auto"><span class="nm">${esc(rot("L1"))}</span><span>${estado("L1")}</span></li><li style="grid-template-columns:1fr auto"><span class="nm">${esc(rot("L2"))}</span><span>${estado("L2")}</span></li></ol></section>${form}${comp}`; };
+    <ol class="fila espaco-p"><li class="leit-li"><span class="nm">${esc(rot("L1"))}</span><span class="leit-est">${estado("L1")}</span></li><li class="leit-li"><span class="nm">${esc(rot("L2"))}</span><span class="leit-est">${estado("L2")}</span></li></ol></section>${form}${comp}`; };
 ACOES.refazerLeitura=d=>{ const L=(E(ROTA[2]).leituras||{})[d.k]||{}; R.leitor=d.k; R.l={R:L.R||"",E:L.E||"",I:L.I||"",dano:L.dano?"sim":"não",danoJust:L.danoJust||"",just:L.just||""}; render(); };
 ACOES.leitura=async d=>{ const c=S.base[d.code], e=E(c.code), l=R.l, k=R.leitor; if(!k) return;
   if(![l.R,l.E,l.I].every(v=>+v>=1&&+v<=5)) return aviso("Dê as três notas.");
