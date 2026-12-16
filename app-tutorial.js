@@ -28,6 +28,7 @@ function tutMontar(lido,zerado){
       :"P04, P10, P21, N01 e N05, com as respostas da avaliação preliminar da equipe. Os números valem para estes cinco projetos, não para a carteira inteira. Tudo o que você registrar aqui fica neste navegador; nada vai para o banco.",
     origem:(lido.ciclo.avaliacao||{}).origem||"", metodo:(lido.ciclo.avaliacao||{}).metodo||[]};
   return {base,est,canvas,ciclo:{...clone(lido.ciclo),avaliacao:av},tut:{zerado:!!zerado,em:agora}}; }
+const SIM_TETO=50e6;   /* teto de recurso novo da simulação */
 /* simulação: o ciclo ainda não abriu e os cinco Canvas ainda não foram enviados; as respostas da avaliação ficam guardadas à parte */
 function simMontar(lido){
   const base={}, est={}, canvas={}, real={}, agora=new Date().toISOString();
@@ -35,6 +36,7 @@ function simMontar(lido){
     const e=clone(lido.est[code]||{ficha:{},log:[]}); real[code]=e; const f={...(e.ficha||{})}; delete f.enviada; delete f.enviadaEm;
     est[code]={ficha:f,log:[],...(e.evid?{evid:e.evid}:{}),...(e.origem?{origem:e.origem}:{})}; });
   const ciclo=clone(lido.ciclo); delete ciclo.publicadoEm; delete ciclo.publicadoPor; ciclo.historico=[];
+  ciclo.teto=SIM_TETO; ciclo.tetoFonte="Valor de referência para a simulação: R$ 50 milhões de recurso novo.";
   ciclo.avaliacao={titulo:"Simulação: o ciclo 2027 do começo ao fim, com cinco Canvas",faixa:"Em cada etapa, você assume o papel de quem faz. Registre as respostas ou use Fazer por mim, que aplica as respostas da avaliação preliminar da equipe. Tudo fica neste navegador; nada vai para o banco.",origem:(lido.ciclo.avaliacao||{}).origem||"",metodo:(lido.ciclo.avaliacao||{}).metodo||[]};
   return {base,est,canvas,ciclo,real,tut:{sim:true,em:agora}}; }
 
@@ -173,10 +175,8 @@ const SIM=[
    como:"A Superintendência Executiva responde quatro perguntas com fatos de orçamento e contratos: instrumento, execução histórica, dependências e prazo, e confirma o custo. O farol fica fora da nota: verde segue, amarelo segue com condição, vermelho trava. Na tela, o P04.",
    feito:()=>!simNaEtapa(6).length,
    fazer:async()=>{ const F=await simAplica(6,["farol"]); return "Farol registrado para "+listaCods(F)+". P04 e P10 ficam amarelos; P21, verde."; }},
-  {n:7,h:"#/etapa/7",q:['.linha-teto','[data-acao="cenario"][data-v="0.7"]'],t:"Portfólio: até onde o dinheiro alcança",papel:UGE,
-   como:"A Unidade de Gestão Estratégica não responde nada aqui: a matriz ordena os projetos pelo valor, aplica o teto e sugere uma saída para cada um. Sem teto publicado, simulam-se 100%, 85% ou 70% dos pedidos. Fazer por mim põe o teto em 70%: o P10 fica abaixo da linha.",
-   feito:()=>S.cenario===.7,
-   fazer:async()=>{ S.cenario=.7; return "Teto de 70% dos pedidos: o P04 fica acima da linha; o P10, que pede R$ 16,5 mi, fica abaixo. A decisão é da Diretoria Executiva."; }},
+  {n:7,h:"#/etapa/7",q:['.linha-teto','.conta'],t:"Portfólio: até onde o dinheiro alcança",papel:UGE,
+   como:"A Unidade de Gestão Estratégica não responde nada aqui: a matriz ordena os projetos pelo valor, aplica o teto e sugere uma saída para cada um. Na simulação, o teto de recurso novo publicado nas regras é de R$ 50 milhões: o P04 e o P10 pedem R$ 17 milhões juntos e os dois ficam acima da linha."},
   {n:8,h:"#/etapa/8",q:[{t:"Decididos",em:"h2"},{t:"A decidir",em:"h2"}],t:"Decisão da Diretoria Executiva",papel:DIRX,
    como:"A Diretoria Executiva vê cada sugestão e segue ou decide diferente, com motivo obrigatório. A decisão vai para o registro do projeto e a lista do Conselho Deliberativo, que aprova o Plano de Ação. Fazer por mim segue todas as sugestões.",
    feito:()=>!rec().linhas.filter(l=>l.saida&&!E(l.code).decisao).length,
@@ -186,7 +186,7 @@ const SIM=[
   {n:9,h:"#/projeto/P04",q:[{t:"Registro",em:"h2"}],t:"Registro e revisão",papel:UGE,
    como:"Cada passo ficou registrado no percurso do projeto: o que foi respondido, por quem e quando. A Unidade de Gestão Estratégica acompanha a execução e revê as notas no meio do ciclo; a Unidade de Auditoria confere uma amostra sorteada. As lições abrem o ciclo seguinte."},
   {h:"#/",q:".pg-fatos",t:"Fim da simulação",papel:UGE,
-   como:"Os cinco Canvas percorreram as nove etapas: P04 priorizado, P10 abaixo da linha do teto, P21 mantido sem recurso novo, N01 e N05 devolvidos para reformular. Para repetir, use Recomeçar a simulação, no rodapé. Para ver a carteira já avaliada, troque para Tutorial."}
+   como:"Os cinco Canvas percorreram as nove etapas: P04 e P10 priorizados dentro do teto de R$ 50 milhões, P21 mantido sem recurso novo, N01 e N05 devolvidos para reformular. Para repetir, use Recomeçar a simulação, no rodapé. Para ver a carteira já avaliada, troque para Tutorial."}
 ];
 /* o passo em que a simulação está: o primeiro ainda por fazer */
 function simPassoAtual(){ if(S.modo!=="tutorial"||TUT.sub!=="simulacao") return 0; const i=SIM.findIndex(p=>p.feito&&!p.feito()); return i<0?SIM.length-1:i; }
