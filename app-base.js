@@ -131,9 +131,9 @@ function topo(){
   const a=ROTA[0]||"", sec=a===""||a==="projeto"?"carteira":["painel","sensibilidade","etiqueta","metodo"].includes(a)?"paineis":a==="como"?"glossario":"";
   m.innerHTML=[["#/","Carteira","carteira"],["#/painel","Painéis","paineis"],["#/como","Glossário","glossario"]].map(([h,x,k])=>`<a href="${h}"${sec===k?` aria-current="page"`:""}>${x}</a>`).join("");
   t.innerHTML=`${S.modo==="demo"?`<span class="tag etq">Exemplo fictício</span>`:window.FASE_TESTE?`<span class="tag at" title="A página está em teste. Seu comentário ajuda a melhorar.">Versão de teste</span>`:""}
-   <label title="${esc(AJUDA_PAPEL)}"><span class="rot">Estou como</span> <select data-muda="papel" aria-label="Estou como" aria-describedby="papel-ajuda">${PAPEIS.map(p=>`<option${p===S.usuario.papel?" selected":""}>${esc(p)}</option>`).join("")}</select></label><span id="papel-ajuda" class="so-leitor">${esc(AJUDA_PAPEL)}</span>
+   <label title="${esc(AJUDA_PAPEL)}"><span class="rot">Estou como</span> <select data-muda="papel" data-fid="papel" aria-label="Estou como" aria-describedby="papel-ajuda">${PAPEIS.map(p=>`<option${p===S.usuario.papel?" selected":""}>${esc(p)}</option>`).join("")}</select></label><span id="papel-ajuda" class="so-leitor">${esc(AJUDA_PAPEL)}</span>
    ${S.modo==="demo"?`<button class="bt discreto peq" data-acao="fechar">Sair do exemplo</button>`:`<button class="bt discreto peq" data-acao="sair" title="${esc(S.usuario.nome)}">Sair</button>`}`;
-  rp.innerHTML=S.modo==="demo"?`<button type="button" class="lk" data-acao="reiniciar">Recomeçar o exemplo</button>`:`<span>Conectado como ${esc(S.usuario.nome)}.</span>${lkComentario()}<button type="button" class="lk" data-acao="demo">Ver o exemplo fictício</button>`; }
+  rp.innerHTML=S.modo==="demo"?`<button type="button" class="lk" data-acao="reiniciar">Recomeçar o exemplo</button>`:`<span>Conectado como ${esc(S.usuario.nome)}.</span>${lkComentario()}<button type="button" class="lk" data-acao="demo">Exemplo fictício</button>`; }
 /* o trilho das nove etapas, em três trechos; o número amarelo diz quantos projetos aguardam na etapa */
 function trilho(){
   const el=$("#trilho"); if(!S.modo){ el.innerHTML=""; return; }
@@ -200,7 +200,7 @@ ACOES.entrar=async()=>{ if(S.entrando) return; const em=$("#lg-e").value.trim().
   let erro; try{ erro=await Dados.entrar(em,se); }catch(e){ console.error(e); erro="Não foi possível entrar agora. Verifique a conexão e tente de novo."; }
   S.entrando=false; if(erro){ S.erro=erro; render(); $("#lg-e").value=em; $("#lg-s").focus(); } };
 ACOES.verSenha=(d,b)=>{ const i=$("#lg-s"), ver=i.type==="password"; i.type=ver?"text":"password"; b.setAttribute("aria-pressed",String(ver)); b.textContent=ver?"Ocultar":"Mostrar"; };
-ACOES.papel=(d,el)=>{ S.usuario.papel=el.value; aviso("Agora você registra como "+el.value); };
+ACOES.papel=(d,el)=>{ S.usuario.papel=el.value; if(ROTA[0]==="etapa"&&+ROTA[1]===8) render(); aviso("Agora você registra como "+el.value); };   /* na etapa 8, os botões de decidir aparecem só para a Diretoria Executiva */
 const sujar=()=>{ if(ROTA[0]==="etapa"||ROTA[0]==="projeto") SUJO=true; };   /* só onde há o que gravar; nos painéis, as escolhas são de vista */
 ACOES.set=d=>{ rset(d.k,d.num?+d.v:d.v); sujar(); render(); };
 
@@ -234,8 +234,8 @@ function filtraQuadro(){
   document.querySelectorAll(".quadro .grupo").forEach(el=>el.classList.toggle("sem",!!q&&!!el.querySelector(".pc")&&!el.querySelector(".pc:not([hidden])")));
   const st=$("#busca-n"); if(st) st.textContent=q?(n===1?"1 projeto encontrado.":n+" projetos encontrados."):""; }
 /* aviso da avaliação: a primeira frase à vista; o resto, numa dobra */
-function faixaAval(av){ const tx=String(av.faixa||"").trim(), m=tx.match(/^(.*?[.!?])\s+(.+)$/s), um=m?m[1]:tx, resto=m?m[2]:"";
-  return `<div class="nota at faixa-aval"><p><b>${esc(av.titulo||"Avaliação da carteira")}.</b> ${esc(um)} <a href="#/metodo">Como a avaliação foi feita</a></p>${resto?dobra("faixaAval","Ler o aviso completo",`<p>${esc(resto)}</p>`):""}</div>`; }
+function faixaAval(av){ const tx=String(av.faixa||"").trim();
+  return `<div class="nota at faixa-aval"><p><b>${esc(av.titulo||"Avaliação da carteira")}.</b> <a href="#/metodo">Como a avaliação foi feita</a></p>${tx?dobra("faixaAval","Ler o aviso",`<p>${esc(tx)}</p>`):""}</div>`; }
 function vInicio(M){
   const P=projetos(), r=rec(), t=tetoAtual(), soma=somaPedidos(), g=["missao","etapa","saida"].includes(S.vista.grupo)?S.vista.grupo:(S.vista.grupo="missao");
   const cs={}; P.forEach(c=>{ const s=saidaDe(c).saida; if(s) cs[s]=(cs[s]||0)+1; });
@@ -244,24 +244,22 @@ function vInicio(M){
   /* quem pede julgamento adicional vem da análise de sensibilidade, com os parâmetros em uso */
   let julg=[]; if(r.ordem.length){ const A=sensibilidade3(P.map(c=>sensEntrada3(c,E(c.code))),{valor:t.valor,publicado:!!t.publicado,parte:t.parte||1},soma,REGUA3,sensParam()); julg=A.projetos.filter(o=>o.julg==="Sim").map(o=>S.base[o.code]).filter(Boolean); }
   const porM=Object.keys(MISSOES).map(m=>{ const L=P.filter(c=>mDe(c)===m); return {m,n:L.length,rs:L.reduce((a,c)=>a+(+c.novos||0),0)}; }).filter(o=>o.n&&o.m!=="T").sort((a,b)=>b.n-a.n||b.rs-a.rs), top=porM.slice(0,2);
-  const frase={missao:"Cada projeto está na coluna da missão em que foi avaliado. O cartão mostra o pedido de recurso novo, o valor e a saída sugerida; sem saída, mostra a etapa em que o projeto está.",
-    etapa:"Cada projeto está na coluna da etapa em que se encontra agora. O título da coluna abre a fila de trabalho da etapa.",
-    saida:"Cada projeto está na coluna da saída sugerida pela matriz ou já decidida pela Diretoria Executiva."}[g];
+  const frase={missao:"Os projetos por missão, com pedido, valor e saída sugerida.",
+    etapa:"Os projetos pela etapa em que estão. O título da coluna abre a etapa.",
+    saida:"Os projetos pela saída sugerida ou já decidida."}[g];
   M.innerHTML=pgCab({titulo:"Carteira"+(S.ciclo.ciclo?" "+S.ciclo.ciclo:""),frase,numeros:true,fatos:[
       ["projetos na carteira",P.length],["pedidos de recurso novo",esc(rsMi(soma))],
-      [t.publicado?"teto de referência publicado":"teto no cenário de "+Math.round((t.parte||1)*100)+"% dos pedidos",esc(rsMi(t.valor))],
       ["acima da linha do teto",r.ordem.length?nDentro+" de "+r.ordem.length:"—"]]})
    +`${av?faixaAval(av):""}
    <div class="ferramentas${av?" espaco-p":""}">${abas("grupo",[["missao","Por missão"],["etapa","Por etapa"],["saida","Por saída"]],"Agrupar os projetos")}
      <label class="busca">Buscar projeto <input type="search" id="busca" placeholder="Nome ou código" value="${esc(S.vista.busca||"")}" autocomplete="off"></label></div>
-   <ul class="legenda" aria-label="Saídas até agora"><li class="rot">Saídas até agora</li>${SAIDAS.map(([k,x])=>`<li><span class="tag ${clsSaida(k)}">${esc(x)}</span><b>${cs[k]||0}</b></li>`).join("")}</ul>
+   <ul class="legenda" aria-label="Saídas até agora"><li class="rot">Saídas até agora</li>${SAIDAS.filter(([k])=>cs[k]).map(([k,x])=>`<li><span class="tag ${clsSaida(k)}">${esc(x)}</span><b>${cs[k]}</b></li>`).join("")}</ul>
    ${dobra("legCartoes","Legenda das etiquetas nos cartões",`<ul class="legenda l2" aria-label="Etiquetas nos cartões"><li><span class="tag etq">Etiqueta</span>relevância política</li><li><span class="tag at">Fronteira</span>um ponto em uma nota muda o lado da linha</li><li><span class="tag res-par">Alerta</span>repete a entrega de outro projeto</li><li><span class="tag">Etapa</span>ainda sem saída: onde o projeto está</li></ul>`,"leg-dobra")}
    <p class="meta" id="busca-n" role="status"></p>
    ${quadro(g)}
    ${faixa("am","Com etiqueta de relevância política","Entram primeiro no teto e não são barrados.",etq,["#/etiqueta","A etiqueta, do início ao fim"])}
-   ${faixa("az","Pedem julgamento adicional","Mudam de lado da linha ou de posição quando mudam os pesos, quem lê ou o teto.",julg,["#/sensibilidade","Análise de sensibilidade"])}
+   ${julg.length?dobra("julg",julg.length+(julg.length===1?" projeto pede":" projetos pedem")+" julgamento adicional",faixa("az","Pedem julgamento adicional","Mudam de lado da linha ou de posição quando mudam os pesos, quem lê ou o teto.",julg,["#/sensibilidade","Análise de sensibilidade"]),"julg-dobra espaco-p"):""}
    ${faixa("","Com alerta de repetição de entrega","Seguem no caminho; o alerta acompanha a sugestão e a decisão.",ale)}
-   ${top.length===2?`<p class="nota fecho espaco-p"><b>Missões com mais projetos: ${esc(MISSOES[top[0].m])} (${top[0].n}) e ${esc(MISSOES[top[1].m])} (${top[1].n}). Juntas, têm ${top[0].n+top[1].n} dos ${P.length} projetos e ${esc(rsMi(top[0].rs+top[1].rs))} dos ${esc(rsMi(soma))} pedidos.</b>${r.ordem.length?` Com sugestão de priorizar: ${cs.priorizar||0} ${cs.priorizar===1?"projeto":"projetos"}, que usam ${esc(rsMi(r.usado))} do teto.`:""}</p>`:""}
    <div class="acoes"><a class="bt" href="#/etapa/7">Ver a lista e a linha do teto</a><a class="bt sec" href="#/painel">Ver a carteira em gráficos</a></div>`;
   filtraQuadro(); }
 
@@ -276,8 +274,8 @@ function vEtapa(M,n,c){
   const estreito=(!!c&&!comLeitor)||(n===2&&!!ROTA[2]);   /* formulário de um projeto só: coluna de leitura confortável */
   const fatos=[["Quem faz",e.faz],["Entra",e.entra],["Sai",e.sai],e.etiqueta?["Com etiqueta",e.etiqueta]:null].filter(Boolean), aberto=!!c||(n===2&&!!ROTA[2]);
   M.innerHTML=(aberto
-     ?pgCab({num:n,onde:`Etapa ${n} de 9, ${esc(minus(tr.t))}`,titulo:e.t})+dobra("como","Como funciona esta etapa",`<p class="frase">${esc(e.frase)}</p><dl class="gloss curto espaco-p">${fatos.map(([t,v])=>`<dt>${esc(t)}</dt><dd>${esc(v)}</dd>`).join("")}</dl><ol class="ativ">${ativ}</ol>`,"como-dobra")
-     :pgCab({num:n,onde:`Etapa ${n} de 9, ${esc(minus(tr.t))}`,titulo:e.t,frase:e.frase,fatos:fatos.map(([t,v])=>[t,esc(v)])})+dobra("ativ","Atividades desta etapa, na ordem",`<ol class="ativ">${ativ}</ol>`,"como-dobra"))
+     ?pgCab({num:n,onde:`Etapa ${n} de 9`,titulo:e.t})+dobra("como","Como funciona esta etapa",`<p class="frase">${esc(e.frase)}</p><dl class="gloss curto espaco-p">${fatos.map(([t,v])=>`<dt>${esc(t)}</dt><dd>${esc(v)}</dd>`).join("")}</dl><ol class="ativ">${ativ}</ol>`,"como-dobra")
+     :pgCab({num:n,onde:`Etapa ${n} de 9`,titulo:e.t,frase:e.frase})+dobra("como","Como funciona esta etapa",`<dl class="gloss curto">${fatos.map(([t,v])=>`<dt>${esc(t)}</dt><dd>${esc(v)}</dd>`).join("")}</dl><ol class="ativ">${ativ}</ol>`,"como-dobra"))
    +(comLeitor?`<div class="duas com-leitor"><div class="trabalho">${TELAS[n](c)}</div>${leitorCanvas(c)}</div>`
     :`<div class="trabalho${estreito?" estreito":""}">${TELAS[n](c)}</div>`); }
 
@@ -311,7 +309,7 @@ function vProjeto(M,c){
    +`<div class="pilha"><div class="duas-p"><section class="bloco"><h2>Percurso pelas nove etapas</h2><ol class="percurso">${li}</ol></section>
      <div class="pilha">${blocoCanvas(c)}${blocoAbdi(c)}</div></div>
     ${blocoEvidencias(c)}
-    <section class="bloco"><h2>Registro</h2>${(E(c.code).log||[]).length?`<ol class="diario">${E(c.code).log.slice().reverse().map(g=>`<li><time>${esc(dataHora(g.em))}</time><span>Etapa ${g.etapa}: ${esc(g.oque)} <span class="meta">${esc(g.por)}</span></span></li>`).join("")}</ol>`:`<p class="meta">Nada registrado ainda.</p>`}</section></div>`; }
+    <section class="bloco"><h2>Registro <span class="tag">${(E(c.code).log||[]).length}</span></h2>${(E(c.code).log||[]).length?dobra("registro","Ver o registro, do mais novo ao mais antigo",`<ol class="diario">${E(c.code).log.slice().reverse().map(g=>`<li><time>${esc(dataHora(g.em))}</time><span>Etapa ${g.etapa}: ${esc(g.oque)} <span class="meta">${esc(g.por)}</span></span></li>`).join("")}</ol>`):`<p class="meta">Nada registrado ainda.</p>`}</section></div>`; }
 
 /* ---------- eventos e partida ---------- */
 document.addEventListener("click",ev=>{ const lk=window.ROTA_SIMPLES&&ev.target.closest('a[href^="#/"]'); if(lk){ ev.preventDefault(); ir(lk.getAttribute("href")); return; }

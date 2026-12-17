@@ -1,6 +1,6 @@
 /* ===== Matriz de priorização da carteira · etapas 1 a 6: regras, Canvas, elegibilidade, árvore, notas e farol ===== */
 const agora=()=>new Date().toISOString();
-const outros=(n,titulo)=>faixa("",titulo,"Para rever, abra o projeto.",projetos().filter(c=>estacao(c)>n));
+const outros=(n,titulo)=>{ const L=projetos().filter(c=>estacao(c)>n); return L.length?dobra("outros"+n,titulo+": "+L.length,faixa("",titulo,"Para rever, abra o projeto.",L),"outros-dobra espaco-p"):""; };
 
 /* ---------- etapa 1: regras do ciclo ---------- */
 TELAS[1]=()=>{

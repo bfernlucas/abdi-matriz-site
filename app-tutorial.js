@@ -79,13 +79,13 @@ abrirNuvem=async function(sess){
 const _topoOrig=topo;
 topo=function(){
   if(S.modo!=="tutorial"){ _topoOrig();
-    if(S.modo==="nuvem"){ const rp=$("#rodape-extra"); rp.insertAdjacentHTML("beforeend",`<a class="lk" href="#/tutorial">Abrir o tutorial</a><a class="lk" href="#/simulacao">Abrir a simulação</a>`); }
+    if(S.modo==="nuvem"){ const rp=$("#rodape-extra"); rp.insertAdjacentHTML("beforeend",`<a class="lk" href="#/tutorial">Tutorial</a><a class="lk" href="#/simulacao">Simulação</a>`); }
     return; }
   const m=$("#menu"), t=$("#topo-dir"), rp=$("#rodape-extra"), a=ROTA[0]||"", sim=TUT.sub==="simulacao";
   const sec=a===""||a==="projeto"?"carteira":["painel","sensibilidade","etiqueta","metodo"].includes(a)?"paineis":a==="como"?"glossario":"";
   m.innerHTML=[["#/","Carteira","carteira"],["#/painel","Painéis","paineis"],["#/como","Glossário","glossario"]].map(([h,x,k])=>`<a href="${h}"${sec===k?` aria-current="page"`:""}>${x}</a>`).join("");
   t.innerHTML=`<div class="tut-modos" role="group" aria-label="Forma de treino"><button type="button" data-acao="treino" data-v="tutorial" aria-pressed="${!sim}">Tutorial</button><button type="button" data-acao="treino" data-v="simulacao" aria-pressed="${sim}">Simulação</button></div>
-   <label><span class="rot">Estou como</span> <select data-muda="papel" aria-label="Estou como">${PAPEIS.map(p=>`<option${p===S.usuario.papel?" selected":""}>${esc(p)}</option>`).join("")}</select></label>
+   <label><span class="rot">Estou como</span> <select data-muda="papel" data-fid="papel" aria-label="Estou como">${PAPEIS.map(p=>`<option${p===S.usuario.papel?" selected":""}>${esc(p)}</option>`).join("")}</select></label>
    <button class="bt peq" data-acao="tour" data-v="${sim?simPassoAtual():0}">${sim?"Roteiro da simulação":"Tour guiado"}</button>
    <button class="bt discreto peq" data-acao="tutSair">${sim?"Sair da simulação":"Sair do tutorial"}</button>`;
   rp.innerHTML=sim?`<span>Simulação: nada vai para o banco.</span><button type="button" class="lk" data-acao="simRecomecar">Recomeçar a simulação</button>`
@@ -93,7 +93,7 @@ topo=function(){
 /* no banco, um aviso de uma vez só apresenta o treino */
 const _vInicioOrig=vInicio;
 vInicio=function(M){ _vInicioOrig(M); let fechado=false; try{ fechado=localStorage.getItem("matriz.tutorial.avisoFechado2")==="1"; }catch(e){}
-  if(S.modo==="nuvem"&&!fechado){ M.insertAdjacentHTML("afterbegin",`<div class="tut-convite"><div><b>Novo: tutorial e simulação.</b> Cinco Canvas reais (P04, P10, P21, N01 e N05) numa carteira de treino separada do banco. No tutorial, um tour guiado pelas nove etapas. Na simulação, você assume o papel de quem faz cada etapa, da abertura do ciclo ao registro.</div><div class="acoes"><a class="bt" href="#/tutorial">Abrir o tutorial</a><a class="bt sec" href="#/simulacao">Abrir a simulação</a><button class="bt discreto" data-acao="tutAvisoFechar">Agora não</button></div></div>`); } };
+  if(S.modo==="nuvem"&&!fechado){ M.insertAdjacentHTML("afterbegin",`<div class="tut-convite"><div><b>Primeira vez aqui?</b> Treine com cinco Canvas reais, sem mexer no banco.</div><div class="acoes"><a class="bt" href="#/tutorial">Abrir o tutorial</a><a class="bt sec" href="#/simulacao">Abrir a simulação</a><button class="bt discreto" data-acao="tutAvisoFechar">Agora não</button></div></div>`); } };
 
 ACOES.tutAvisoFechar=()=>{ try{ localStorage.setItem("matriz.tutorial.avisoFechado2","1"); }catch(e){} render(); };
 const limpaTreino=()=>{ try{ sessionStorage.removeItem(TUT.chaveModo); Object.values(TUT.chaves).forEach(k=>sessionStorage.removeItem(k)); }catch(e){} Dados._tut=false; };
