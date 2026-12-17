@@ -1,0 +1,11 @@
+Bibliotecas e fontes servidas pelo próprio site, para a página não depender de serviços de fora
+(redes de órgãos públicos costumam bloquear alguns deles).
+
+supabase-js.js        @supabase/supabase-js 2.117.3, dist/umd/supabase.js (MIT)
+pdf.min.js            pdfjs-dist 3.11.174, build/pdf.min.js (Apache 2.0)
+pdf.worker.min.js     pdfjs-dist 3.11.174, build/pdf.worker.min.js (Apache 2.0)
+pdf-lib.min.js        pdf-lib 1.17.1, dist/pdf-lib.min.js (MIT)
+fontes/poppins-*      Poppins 400, 500 e 600, subconjunto latino, de @fontsource/poppins (SIL OFL 1.1)
+fontes/lato-*         Lato 400, subconjunto latino, de @fontsource/lato (SIL OFL 1.1)
+
+Para atualizar: baixar o pacote da mesma origem (npm) e copiar o arquivo por cima, mantendo o nome.

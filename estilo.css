@@ -11,6 +11,11 @@
      .conta   caixa de números (também .p-cartoes e .pg-fatos.num)
    A cor identifica a missão em que o projeto foi avaliado e o acompanha em todas as telas.
    O destaque do conjunto é o quadro da carteira; o resto fica quieto. */
+/* fontes servidas pelo próprio site (pasta lib/fontes), subconjunto latino */
+@font-face{font-family:"Poppins";font-style:normal;font-weight:400;font-display:swap;src:url("lib/fontes/poppins-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Poppins";font-style:normal;font-weight:500;font-display:swap;src:url("lib/fontes/poppins-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Poppins";font-style:normal;font-weight:600;font-display:swap;src:url("lib/fontes/poppins-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Lato";font-style:normal;font-weight:400 500;font-display:swap;src:url("lib/fontes/lato-latin-400-normal.woff2") format("woff2")}
 :root{
   --paper:#fff; --sunk:#F4F6FA; --line:#E1E6EF; --line-2:#C9D1DE;
   --ink:#1D2433; --ink-2:#454D5E; --ink-3:#596174;
@@ -64,7 +69,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .trilho a{display:flex;align-items:center;gap:8px;padding:8px 6px 9px 0;border-bottom:3px solid transparent;text-decoration:none;color:var(--ink-2);white-space:nowrap}
 .trilho .num{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1.5px solid var(--line-2);font:600 13px/1 var(--f);color:var(--ink-2)}
 .trilho .nome{font:500 13px/18px var(--f)}
-.trilho .cont{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:var(--pill);background:var(--yellow);color:var(--accent-2);font:600 11.5px/20px var(--f);text-align:center}
+.trilho .cont{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:var(--pill);background:var(--yellow);color:var(--accent-2);font:600 12px/20px var(--f);text-align:center}
 .trilho a:hover{color:var(--ink)}
 .trilho a:hover .num{border-color:var(--accent)}
 .trilho li.atual a{border-bottom-color:var(--accent);color:var(--ink)}
@@ -119,13 +124,13 @@ h3{font:600 15px/22px var(--f);color:var(--ink)}
 .abas .rot{font:500 13px/20px var(--f);color:var(--ink-3);margin-right:6px}
 .aba{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:6px 14px;border-radius:var(--pill);border:1px solid var(--line-2);background:#fff;color:var(--ink-2);font:500 13px/20px var(--f);text-decoration:none;cursor:pointer}
 .aba:hover{border-color:var(--ink)}
-.aba[aria-pressed="true"],.aba[aria-current="page"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.aba[aria-pressed="true"],.aba[aria-selected="true"],.aba[aria-current="page"]{background:var(--ink);border-color:var(--ink);color:#fff}
 .aba .q{font:600 12px/18px var(--f);padding:0 7px;border-radius:var(--pill);background:var(--sunk);color:var(--ink-2)}
-.aba[aria-pressed="true"] .q{background:#fff;color:var(--ink)}
+.aba[aria-pressed="true"] .q,.aba[aria-selected="true"] .q{background:#fff;color:var(--ink)}
 .aba-painel{margin-top:10px}
 
 /* ---------- etiquetas, notas e sinais ---------- */
-.tag{display:inline-flex;align-items:center;height:20px;padding:0 9px;border-radius:var(--pill);font:600 11.5px/16px var(--f);background:var(--sunk);color:var(--ink-2);white-space:nowrap}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 9px;border-radius:var(--pill);font:600 12px/16px var(--f);background:var(--sunk);color:var(--ink-2);white-space:nowrap}
 .tag.etq{background:var(--yellow);color:var(--accent-2)}
 .tag.ok{background:var(--ok-bg);color:var(--ok)}
 .tag.at{background:var(--warn-bg);color:var(--warn)}
@@ -157,10 +162,10 @@ b.alerta{font-weight:600;color:var(--ink);background:var(--res-par);padding:0 4p
 .pc:hover{box-shadow:0 0 0 2px var(--accent-line)}
 .pc-n{font:600 12px/16px var(--f);color:var(--ink);overflow-wrap:anywhere}
 .pc-n b{font-weight:500;color:var(--ink-3);margin-right:5px}
-.pc-d{display:flex;flex-wrap:wrap;gap:0 10px;font:400 11px/15px var(--f);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.pc-d{display:flex;flex-wrap:wrap;gap:0 10px;font:400 12px/16px var(--f);color:var(--ink-3);font-variant-numeric:tabular-nums}
 .pc-d b{font-weight:600;color:var(--ink-2)}
 .pc-t{display:flex;flex-wrap:wrap;gap:4px;margin-top:1px}
-.pc .tag{height:auto;min-height:18px;padding:2px 7px;font:600 10.5px/14px var(--f);white-space:normal;border-radius:9px}
+.pc .tag{height:auto;min-height:18px;padding:2px 7px;font:600 12px/16px var(--f);white-space:normal;border-radius:9px}
 .pc.mini{padding:6px 8px 6px 9px}
 .pc.mini.etq{box-shadow:inset 0 -3px 0 var(--yellow)}
 .pc.mini.etq:hover{box-shadow:inset 0 -3px 0 var(--yellow),0 0 0 2px var(--accent-line)}
@@ -364,8 +369,8 @@ details summary{cursor:pointer}
 .leitor-corpo{flex:1 1 auto;min-height:320px;overflow:auto;padding:16px;background:var(--sunk);display:grid;gap:16px;align-content:start}
 .leitor-corpo canvas{display:block;width:100%;height:auto;background:#fff;box-shadow:0 0 0 1px var(--line)}
 .folha{background:#fff;box-shadow:0 0 0 1px var(--line);padding:28px 32px 20px;aspect-ratio:16/9;display:flex;flex-direction:column;gap:12px;min-width:0;font-size:13px;line-height:20px;color:var(--ink-2)}
-.folha > header{display:flex;justify-content:space-between;gap:16px;padding-bottom:8px;border-bottom:1px solid var(--line);font:500 11px/16px var(--f);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
-.folha > footer{margin-top:auto;padding-top:8px;font:400 11px/16px var(--f);color:var(--ink-3);text-align:right}
+.folha > header{display:flex;justify-content:space-between;gap:16px;padding-bottom:8px;border-bottom:1px solid var(--line);font:500 12px/16px var(--f);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+.folha > footer{margin-top:auto;padding-top:8px;font:400 12px/16px var(--f);color:var(--ink-3);text-align:right}
 .folha.capa{justify-content:center}
 .folha.capa > header{margin-bottom:auto}
 .folha h2{font:600 26px/34px var(--f);color:var(--ink)}
@@ -431,7 +436,7 @@ small.pre{white-space:pre-line}
 .p-fila span{display:flex;align-items:center;justify-content:center;box-sizing:border-box;border-right:2px solid var(--paper);min-width:3px}
 .p-fila span.dentro{background:#008300;color:#fff} .p-fila span.fora{background:#9aa3b5;color:var(--ink)}
 .p-fila span:last-child{border-radius:0 4px 4px 0}
-.p-fila b{font:600 11px/14px var(--f);white-space:nowrap}
+.p-fila b{font:600 12px/16px var(--f);white-space:nowrap}
 .p-eixo{display:flex;justify-content:space-between;margin-top:6px;font:400 12px/16px var(--f);color:var(--ink-3)}
 .p-svg{display:block;width:100%;min-width:540px;max-width:780px;height:auto;margin-top:12px}
 .p-svg .g{stroke:var(--line);stroke-width:1} .p-svg .ref{stroke:var(--ink-3);stroke-width:1} .p-svg .ch{stroke:var(--line-2);stroke-width:1}
@@ -442,7 +447,7 @@ small.pre{white-space:pre-line}
 .p-col{display:flex;align-items:flex-end;gap:2px;height:112px;margin:8px 0 24px;border-bottom:1px solid var(--line-2)}
 .p-col span{position:relative;flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}
 .p-col i{display:block;width:100%;max-width:24px;background:#183EFF;border-radius:4px 4px 0 0}
-.p-col b{font:500 11px/14px var(--f);color:var(--ink);margin-bottom:2px}
+.p-col b{font:500 12px/16px var(--f);color:var(--ink);margin-bottom:2px}
 .p-col em{position:absolute;bottom:-20px;font:400 12px/16px var(--f);font-style:normal;color:var(--ink-3)}
 .p-sens td{vertical-align:middle} .p-sens td.pj{min-width:220px}
 .p-pos{display:block;width:220px;height:22px}
@@ -538,3 +543,33 @@ small.pre{white-space:pre-line}
 .fila li.leit-li .nm{white-space:nowrap}
 .fila li.leit-li .leit-est{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.35rem .6rem;text-align:right}
 @media (max-width:640px){.fila li.leit-li{grid-template-columns:1fr}.fila li.leit-li .leit-est{justify-content:flex-start;text-align:left}}
+
+/* ---------- revisão de uso de 17/12/2026 ---------- */
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* aviso de erro: fica até fechar */
+.aviso.er{background:var(--err);border-radius:var(--r-l);pointer-events:auto;display:flex;align-items:center;gap:14px}
+.aviso-x{flex:none;background:#fff;color:var(--ink);border:0;border-radius:var(--pill);padding:4px 12px;font:500 13px/20px var(--f);cursor:pointer}
+/* entrada: senha com o botão de mostrar */
+.cmp-senha{display:flex;gap:8px;align-items:center}
+.cmp-senha input{flex:1 1 auto;min-width:0}
+/* carteira: aviso da avaliação com o resto numa dobra; legenda dos cartões numa dobra */
+.faixa-aval details{margin-top:6px}
+.faixa-aval summary,.leg-dobra summary{cursor:pointer;font:500 13px/20px var(--f);color:var(--ink)}
+.leg-dobra{margin-top:8px}
+.leg-dobra .legenda.l2{margin-top:6px}
+/* etapa 8: fila agrupada pela sugestão */
+.fila-grupo{display:flex;align-items:center;gap:8px;margin:20px 0 8px;font:500 13px/20px var(--f);color:var(--ink-3)}
+/* projeto: ação principal logo abaixo do título */
+.pg-acao{margin-top:14px}
+/* ranking: no celular, a sugestão e a situação descem para baixo do nome */
+.so-cel{display:none}
+@media (max-width:760px){
+  .so-cel{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:6px}
+  .so-cel small{margin:0}
+  .nao-cel{display:none}
+  .lista.rk th,.lista.rk td{padding-left:4px;padding-right:4px}
+  .lista.rk .pj{overflow-wrap:anywhere}
+  /* trilho: a sombra à direita diz que há mais etapas ao lado */
+  #trilho{position:relative}
+  #trilho::after{content:"";position:absolute;top:0;right:0;bottom:1px;width:28px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff);pointer-events:none}
+}

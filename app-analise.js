@@ -77,9 +77,9 @@ function vSensibilidade(M){
   const julg=A.projetos.filter(o=>o.julg==="Sim").length;
   /* a análise é longa: cada parte fica numa aba; os parâmetros ficam na primeira */
   if(!["resumo","tetos","cenarios","projetos","detalhe"].includes(S.vista.abaS)) S.vista.abaS="resumo";
-  const ab=v=>`<div class="aba-painel pilha" data-aba="${v}"${S.vista.abaS===v?"":" hidden"}>`;
+  const ab=v=>`<div class="aba-painel pilha" role="tabpanel" id="painel-abaS-${v}" aria-labelledby="aba-abaS-${v}" data-aba="${v}"${S.vista.abaS===v?"":" hidden"}>`;
   M.innerHTML=cab+`<div class="p-cartoes"><div><b>${A.cenarios.length}</b><span>cenários de pesos, de leitores e de régua</span></div><div><b>${A.tetos.length}</b><span>tetos simulados</span></div><div><b>${A.nBase}</b><span>projetos disputam recurso novo</span></div><div><b>${julg} de ${A.nBase}</b><span>pedem julgamento adicional</span></div><div><b>${pct(A.corrLeitores)}</b><span>correlação entre a ordem de um leitor e a do outro</span></div></div>
-   <div class="espaco-p">${abas("abaS",[["resumo","Resumo e parâmetros"],["tetos","Tetos e leitores"],["cenarios","Cenários",A.cenarios.length],["projetos","Projetos",A.projetos.length],["detalhe","Um cenário em detalhe"]],"Partes da análise")}</div>
+   <div class="espaco-p">${abas("abaS",[["resumo","Resumo e parâmetros"],["tetos","Tetos e leitores"],["cenarios","Cenários",A.cenarios.length],["projetos","Projetos",A.projetos.length],["detalhe","Um cenário em detalhe"]],"Partes da análise",true)}</div>
    ${ab("resumo")}<section class="bloco"><h2>O que a análise mostra</h2><dl class="gloss">${A.frases.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join("")}</dl>
     <details class="espaco-p"><summary class="meta"><b>O que o contrato pede e como ler</b></summary>
      <p class="espaco-p">O Plano de Trabalho, no bloco da matriz de priorização, diz que a análise de sensibilidade serve para verificar se pequenas alterações de peso produzem mudanças relevantes na ordenação, sinalizando decisões que exigem julgamento adicional. O Termo de Referência pede uma matriz com critérios objetivos, submetida à decisão do Conselho Deliberativo: a matriz subsidia a decisão, não a toma.</p>
@@ -150,7 +150,10 @@ ACOES.avalArquivo=async(d,el)=>{ const f=el.files&&el.files[0]; if(!f) return;
   catch(e){ R.aval={erro:"Não foi possível ler o arquivo: ele precisa ser o .json da avaliação."}; }
   render(); };
 ACOES.avalCancelar=()=>{ delete R.aval; render(); };
-ACOES.avalGravar=async()=>{ const a=R.aval; if(!a||!a.arq) return; const em=new Date().toISOString(), arq=a.arq, origem=arq.origem||a.nome||"arquivo";
+ACOES.avalGravar=async()=>{ const a=R.aval; if(!a||!a.arq) return;
+  if(!soPapel(UGE,"Importar a avaliação da carteira")) return;
+  if(!confirma("A avaliação do arquivo substitui, no banco, o percurso de "+Object.keys(a.arq.projetos).filter(k=>S.base[k]).length+" projetos, para todos os que têm acesso. As decisões já registradas são mantidas. Gravar?")) return;
+  const em=new Date().toISOString(), arq=a.arq, origem=arq.origem||a.nome||"arquivo";
   const proj={}; for(const [code,novo] of Object.entries(arq.projetos)){ if(!S.base[code]) continue; const velho=S.est[code]||{}, e={...novo};
     if(velho.decisao) e.decisao=velho.decisao; if(velho.revisao) e.revisao=velho.revisao;
     e.log=[...(velho.log||[]),...(novo.log||[]),{em,por:quem(),etapa:1,oque:"Avaliação importada de arquivo. "+origem+"."}]; proj[code]=e; }

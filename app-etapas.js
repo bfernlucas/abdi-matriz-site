@@ -8,7 +8,7 @@ TELAS[1]=()=>{
   const pub=S.ciclo.publicadoEm, h=(S.ciclo.historico||[]).slice().reverse();
   const arq=blocoAvaliacao(), partes=[["ciclo","Definições do ciclo"],["regua","A régua deste ciclo"],...(arq?[["arquivo","Avaliação em arquivo"]]:[]),["historico","Histórico",h.length]];
   if(!partes.some(x=>x[0]===S.vista.aba1)) S.vista.aba1="ciclo";
-  return abas("aba1",partes,"Partes das regras do ciclo")+abaPainel("aba1","ciclo",`<section class="bloco"><h2>Definidos a cada ciclo</h2>
+  return abas("aba1",partes,"Partes das regras do ciclo",true)+abaPainel("aba1","ciclo",`<section class="bloco"><h2>Definidos a cada ciclo</h2>
     ${pub?`<p class="nota ok">Regras publicadas em ${dataBR(pub)} por ${esc(S.ciclo.publicadoPor||"—")}. Mudanças depois disso ficam no histórico.</p>`:`<p class="nota at">Regras ainda não publicadas. As áreas só preenchem o Canvas depois da publicação.</p>`}
     <div class="grade2">${texto("ciclo.ciclo","Ciclo","Ano da carteira a que as regras se referem.")}${texto("ciclo.teto","Teto de referência, em reais","Dinheiro novo disponível no ano. Quem fixa é a Diretoria Executiva.","reais")}
      ${texto("ciclo.tetoFonte","De onde vem o teto","Documento ou decisão que fixou o valor.")}${texto("ciclo.dataFichas","Data limite para enviar os Canvas","","date")}
@@ -43,6 +43,8 @@ TELAS[1]=()=>{
 function lerCiclo(){ const c=R.ciclo||{}, t=num(c.teto); return {...S.ciclo,ciclo:(c.ciclo||"").trim(),teto:t&&t>0?t:null,tetoFonte:c.tetoFonte||"",dataFichas:c.dataFichas||"",dataDecisao:c.dataDecisao||"",obs:c.obs||""}; }
 ACOES.guardarCiclo=async()=>{ S.ciclo=lerCiclo(); try{ await Dados.gravarCiclo(S.ciclo); aviso("Regras guardadas"); }catch(e){ aviso("Não foi gravado. Tente de novo."); } R={}; render(); };
 ACOES.publicar=async()=>{ const c=lerCiclo(); if(!c.ciclo) return aviso("Informe o ciclo.");
+  if(!soPapel(UGE,"Publicar as regras do ciclo")) return;
+  if(!confirma("Publicar as regras vale para toda a carteira e fica gravado no banco, para todos os que têm acesso. Publicar?")) return;
   c.publicadoEm=agora(); c.publicadoPor=quem(); c.historico=[...(S.ciclo.historico||[]),{em:c.publicadoEm,por:quem(),oque:"Regras publicadas."+(c.obs?" "+c.obs:"")}]; S.ciclo=c;
   try{ await Dados.gravarCiclo(S.ciclo); aviso("Regras publicadas"); }catch(e){ aviso("Não foi gravado. Tente de novo."); } R={}; render(); };
 

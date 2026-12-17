@@ -31,3 +31,5 @@
 .tour-dl dt{font-weight:600;color:var(--ink)}
 .tour-dl dd{margin:0}
 .tour-res{margin-top:4px}
+
+@media (prefers-reduced-motion:reduce){ .tour-foco,.tour-cartao,.tour-seta,.tour-seta line{transition:none!important;animation:none!important} }

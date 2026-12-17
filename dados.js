@@ -45,7 +45,7 @@ const Dados={
     this.sb=window.supabase.createClient(window.NUVEM.url,window.NUVEM.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
     this.sb.auth.onAuthStateChange((ev,sess)=>setTimeout(()=>aoMudar(sess),0));
     const {data}=await this.sb.auth.getSession(); return data&&data.session; },
-  async entrar(email,senha){ const {error}=await this.sb.auth.signInWithPassword({email,password:senha}); return error?(/invalid/i.test(error.message)?"E-mail ou senha não conferem.":error.message):null; },
+  async entrar(email,senha){ const {error}=await this.sb.auth.signInWithPassword({email,password:senha}); return error?(/invalid/i.test(error.message)?"E-mail ou senha não conferem.":/fetch|network|load failed/i.test(error.message)?"Não foi possível falar com o banco. Verifique a conexão ou a rede e tente de novo.":error.message):null; },
   async sair(){ if(this.sb) await this.sb.auth.signOut(); },
   async _ler(c){ let rows=[],de=0; for(;;){ const {data,error}=await this.sb.from("docs").select("id,dados").eq("colecao",c).order("id").range(de,de+999); if(error) throw error; rows=rows.concat(data); if(data.length<1000) break; de+=1000; } return rows; },
   async abrirNuvem(){

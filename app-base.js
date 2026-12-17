@@ -17,6 +17,7 @@ const minus=t=>t.charAt(0).toLowerCase()+t.slice(1);
 const S={modo:null,usuario:{nome:"Visitante",papel:UGE},base:{},est:{},canvas:{},ciclo:{},cenario:1,sens:{},erro:"",carregando:false,
   vista:{grupo:"missao",busca:"",aba1:"ciclo",aba7:"",abaS:"resumo",dobras:{}}};   /* vista: como a pessoa escolheu ver (agrupamento do quadro, busca, aba, dobras abertas); vale até sair */   /* canvas: os Canvas como estão guardados, com os rascunhos */
 let R={}, ROTA=[], ROTA_ANT=null, _rec=null;
+let SUJO=false, HASH_ANT="";   /* SUJO: há resposta na tela que ainda não foi gravada (avisa antes de sair) */
 const TELAS={}, ACOES={};
 const rget=(k,d)=>{ const v=k.split(".").reduce((o,p)=>o==null?o:o[p],R); return v==null?d:v; };
 const rset=(k,v)=>{ const ps=k.split("."); let o=R; ps.slice(0,-1).forEach(p=>{ o=o[p]=(o[p]&&typeof o[p]==="object")?o[p]:{}; }); o[ps[ps.length-1]]=v; };
@@ -59,7 +60,16 @@ const linhaDe=code=>rec().linhas.find(x=>x.code===code)||{};
 function saidaDe(c){ const d=E(c.code).decisao, l=linhaDe(c.code); if(d) return {saida:d.saida||l.saida,decidida:true,linha:l}; return {saida:l.saida,decidida:false,linha:l}; }
 
 /* ---------- peças de tela ---------- */
-function aviso(msg){ const a=$("#aviso"); a.textContent=msg; a.classList.add("on"); clearTimeout(aviso.t); aviso.t=setTimeout(()=>a.classList.remove("on"),2600); }
+/* aviso no pé da tela: some sozinho; o que não deu certo ("Não foi...") fica até a pessoa fechar */
+function aviso(msg,erro){ const a=$("#aviso"); erro=erro||/^Não foi\b/.test(msg); clearTimeout(aviso.t);
+  a.classList.toggle("er",!!erro); a.setAttribute("role",erro?"alert":"status"); a.textContent=msg;
+  if(erro){ const b=document.createElement("button"); b.type="button"; b.className="aviso-x"; b.dataset.acao="avisoFechar"; b.textContent="Fechar"; a.appendChild(b); }
+  a.classList.add("on"); if(!erro) aviso.t=setTimeout(()=>a.classList.remove("on"),Math.max(2600,msg.length*60)); }
+ACOES.avisoFechar=()=>$("#aviso").classList.remove("on");
+/* ações que valem para a carteira inteira ou que são de um papel só: confere o papel em "Estou como" */
+const soPapel=(papel,oque)=>{ if(S.usuario.papel===papel) return true; aviso(oque+" é da "+papel+". Troque o campo Estou como, no alto, para registrar."); return false; };
+/* no banco com login, pede confirmação antes de gravar o que vale para a carteira inteira */
+const confirma=msg=>S.modo!=="nuvem"||window.confirm(msg);
 function ops(k,lista,atual){ return `<div class="opcoes" role="group">${lista.map(([v,t,cls])=>`<button type="button" class="op ${cls||""}" data-acao="set" data-k="${k}" data-v="${esc(v)}" data-fid="${k}:${esc(v)}" aria-pressed="${String(atual)===String(v)}">${esc(t)}</button>`).join("")}</div>`; }
 const SIMNAO=[["sim","Sim","sim"],["não","Não","nao"]];
 function area(k,rot,dica,linhas){ return `<div class="cmp"><label for="i_${k}">${esc(rot)}</label><textarea id="i_${k}" data-rasc="${k}" rows="${linhas||3}">${esc(rget(k,""))}</textarea>${dica?`<span class="dica">${esc(dica)}</span>`:""}</div>`; }
@@ -94,11 +104,12 @@ function pgCab(o){
     ${o.frase?`<p class="frase">${esc(o.frase)}</p>`:""}${o.extra||""}</div>
     ${fatos.length?`<dl class="pg-fatos${o.numeros?" num":""}">${fatos.map(([t,v])=>`<div><dt>${esc(t)}</dt><dd>${v}</dd></div>`).join("")}</dl>`:""}</header>`; }
 /* abas: escolha de vista na mesma página (botões; a escolha fica em S.vista) ou de página irmã (links) */
-const abas=(k,itens,rot)=>`<div class="abas" role="group" aria-label="${esc(rot)}">${itens.map(([v,t,q])=>`<button type="button" class="aba" data-acao="vista" data-k="${k}" data-v="${esc(v)}" data-fid="vista:${k}:${esc(v)}" aria-pressed="${S.vista[k]===v}">${esc(t)}${q!=null?`<span class="q">${q}</span>`:""}</button>`).join("")}</div>`;
+/* com "painel", os botões são abas de verdade (anunciadas como "aba 2 de 5", setas para trocar) e comandam os .aba-painel */
+const abas=(k,itens,rot,painel)=>`<div class="abas" role="${painel?"tablist":"group"}" aria-label="${esc(rot)}">${itens.map(([v,t,q])=>{ const on=S.vista[k]===v; return `<button type="button" class="aba" data-acao="vista" data-k="${k}" data-v="${esc(v)}" data-fid="vista:${k}:${esc(v)}" ${painel?`role="tab" id="aba-${k}-${esc(v)}" aria-controls="painel-${k}-${esc(v)}" aria-selected="${on}" tabindex="${on?0:-1}"`:`aria-pressed="${on}"`}>${esc(t)}${q!=null?`<span class="q">${q}</span>`:""}</button>`; }).join("")}</div>`;
 const abasLinks=(itens,rot)=>`<nav class="abas" aria-label="${esc(rot)}">${itens.map(([h,t])=>`<a class="aba" href="${h}"${"#/"+(ROTA[0]||"")===h?` aria-current="page"`:""}>${esc(t)}</a>`).join("")}</nav>`;
 const PAINEIS=[["#/painel","Carteira em gráficos"],["#/sensibilidade","Análise de sensibilidade"],["#/etiqueta","Etiqueta de relevância política"],["#/metodo","Método da avaliação"]];
 const abasPaineis=()=>abasLinks(PAINEIS,"Painéis");
-const abaPainel=(k,v,h)=>`<div class="aba-painel pilha" data-aba="${v}"${S.vista[k]===v?"":" hidden"}>${h}</div>`;
+const abaPainel=(k,v,h)=>`<div class="aba-painel pilha" role="tabpanel" id="painel-${k}-${esc(v)}" aria-labelledby="aba-${k}-${esc(v)}" data-aba="${v}"${S.vista[k]===v?"":" hidden"}>${h}</div>`;
 const dobra=(k,resumo,corpo,cls)=>`<details class="${cls||""}" data-dobra="${k}"${S.vista.dobras[k]?" open":""}><summary>${esc(resumo)}</summary>${corpo}</details>`;
 /* no exemplo fictício, cada projeto diz que caso ele mostra */
 const licaoDe=c=>S.modo==="demo"&&c&&c.licao?c.licao:"";
@@ -113,14 +124,16 @@ async function salvar(code,etapa,oque,msg){
   catch(err){ console.error(err); aviso("Não foi gravado. Tente de novo."); return false; } }
 
 /* ---------- moldura: topo, trilho, rota ---------- */
+const AJUDA_PAPEL="O papel escolhido assina o que você registrar. Escolha o de quem faz a etapa; decidir, por exemplo, é da Diretoria Executiva.";
+const lkComentario=()=>window.CONTATO?`<a class="lk" href="${esc(window.CONTATO)}"${/^https?:/.test(window.CONTATO)?` target="_blank" rel="noopener"`:""}>Enviar comentário</a>`:"";
 function topo(){
   const t=$("#topo-dir"), m=$("#menu"), rp=$("#rodape-extra"); if(!S.modo){ t.innerHTML=""; m.innerHTML=""; rp.innerHTML=""; return; }
   const a=ROTA[0]||"", sec=a===""||a==="projeto"?"carteira":["painel","sensibilidade","etiqueta","metodo"].includes(a)?"paineis":a==="como"?"glossario":"";
   m.innerHTML=[["#/","Carteira","carteira"],["#/painel","Painéis","paineis"],["#/como","Glossário","glossario"]].map(([h,x,k])=>`<a href="${h}"${sec===k?` aria-current="page"`:""}>${x}</a>`).join("");
-  t.innerHTML=`${S.modo==="demo"?`<span class="tag etq">Exemplo fictício</span>`:""}
-   <label><span class="rot">Estou como</span> <select data-muda="papel" aria-label="Estou como">${PAPEIS.map(p=>`<option${p===S.usuario.papel?" selected":""}>${esc(p)}</option>`).join("")}</select></label>
+  t.innerHTML=`${S.modo==="demo"?`<span class="tag etq">Exemplo fictício</span>`:window.FASE_TESTE?`<span class="tag at" title="A página está em teste. Seu comentário ajuda a melhorar.">Versão de teste</span>`:""}
+   <label title="${esc(AJUDA_PAPEL)}"><span class="rot">Estou como</span> <select data-muda="papel" aria-label="Estou como" aria-describedby="papel-ajuda">${PAPEIS.map(p=>`<option${p===S.usuario.papel?" selected":""}>${esc(p)}</option>`).join("")}</select></label><span id="papel-ajuda" class="so-leitor">${esc(AJUDA_PAPEL)}</span>
    ${S.modo==="demo"?`<button class="bt discreto peq" data-acao="fechar">Sair do exemplo</button>`:`<button class="bt discreto peq" data-acao="sair" title="${esc(S.usuario.nome)}">Sair</button>`}`;
-  rp.innerHTML=S.modo==="demo"?`<button type="button" class="lk" data-acao="reiniciar">Recomeçar o exemplo</button>`:`<span>Conectado como ${esc(S.usuario.nome)}.</span><button type="button" class="lk" data-acao="demo">Ver o exemplo fictício</button>`; }
+  rp.innerHTML=S.modo==="demo"?`<button type="button" class="lk" data-acao="reiniciar">Recomeçar o exemplo</button>`:`<span>Conectado como ${esc(S.usuario.nome)}.</span>${lkComentario()}<button type="button" class="lk" data-acao="demo">Ver o exemplo fictício</button>`; }
 /* o trilho das nove etapas, em três trechos; o número amarelo diz quantos projetos aguardam na etapa */
 function trilho(){
   const el=$("#trilho"); if(!S.modo){ el.innerHTML=""; return; }
@@ -147,7 +160,9 @@ function render(){
 function rota(){
   /* aceita "#/etapa/3/F15" e também "#etapa-3-F15" (forma simples, usada onde o endereço só admite letras, números e hífen) */
   const nova=location.hash.replace(/^#\/?/,"").split(/[\/-]/).filter(Boolean).map(decodeURIComponent), chave=nova.join("/");
-  const mudou=chave!==ROTA_ANT; if(mudou){ R={}; ROTA_ANT=chave; } ROTA=nova; render();
+  const mudou=chave!==ROTA_ANT;
+  if(mudou&&SUJO&&S.modo&&S.modo!=="tutorial"&&ROTA_ANT!=null&&!window.confirm("Há respostas nesta tela que ainda não foram gravadas. Sair sem gravar?")){ if(location.hash!==HASH_ANT) location.hash=HASH_ANT; return; }
+  if(mudou){ R={}; SUJO=false; ROTA_ANT=chave; } HASH_ANT=location.hash; ROTA=nova; render();
   if(mudou){ window.scrollTo(0,0); $("#main").focus({preventScroll:true}); } }
 const hx=h=>window.ROTA_SIMPLES?"#"+h.replace(/^#\/?/,"").replace(/\//g,"-"):h;
 const ir=h=>{ h=hx(h); if(location.hash===h||(h==="#"&&!location.hash)) rota(); else location.hash=h; };
@@ -155,9 +170,9 @@ const ir=h=>{ h=hx(h); if(location.hash===h||(h==="#"&&!location.hash)) rota(); 
 /* ---------- entrada: exemplo fictício ou login ---------- */
 const soLogado=()=>!!window.SO_LOGADO&&Dados.temNuvem();   /* no site público, nada aparece sem login, nem o exemplo */
 function vEntrada(M){
-  const login=Dados.temNuvem()?`<p>Para a equipe do projeto. Use o mesmo e-mail e a mesma senha de sempre.${soLogado()?" Depois de entrar, dá para abrir também um exemplo fictício.":""}</p>
-     <form id="f-login" novalidate><div class="cmp"><label for="lg-e">E-mail</label><input id="lg-e" type="email" autocomplete="username" required></div><div class="cmp"><label for="lg-s">Senha</label><input id="lg-s" type="password" autocomplete="current-password" required></div>
-     ${S.erro?`<p class="nota er espaco-p" role="alert">${esc(S.erro)}</p>`:""}<div class="acoes"><button class="bt${soLogado()?"":" sec"}" type="submit">Entrar</button></div></form>`:`<p>O acesso com login não está disponível nesta cópia da página.</p>`;
+  const login=Dados.temNuvem()?`<p>Use o e-mail e a senha que você recebeu. Esqueceu a senha? Peça uma nova a quem enviou o seu acesso.${soLogado()?" Depois de entrar, há um tutorial, uma simulação e um exemplo fictício para conhecer a matriz sem gravar nada.":""}</p>
+     <form id="f-login" novalidate><div class="cmp"><label for="lg-e">E-mail</label><input id="lg-e" type="email" autocomplete="username" required></div><div class="cmp"><label for="lg-s">Senha</label><div class="cmp-senha"><input id="lg-s" type="password" autocomplete="current-password" required><button type="button" class="bt discreto peq" data-acao="verSenha" aria-pressed="false" aria-controls="lg-s">Mostrar</button></div></div>
+     ${S.erro?`<p class="nota er espaco-p" role="alert">${esc(S.erro)}</p>`:""}<div class="acoes"><button class="bt${soLogado()?"":" sec"}" type="submit"${S.entrando?" disabled":""}>${S.entrando?"Entrando…":"Entrar"}</button></div></form>`:window.NUVEM?`<p class="nota er" role="alert">A página não carregou por completo. Recarregue; se continuar, verifique a conexão ou a rede.</p>`:`<p>O acesso com login não está disponível nesta cópia da página.</p>`;
   M.innerHTML=`<div class="entrada"><div><h1>Matriz de priorização da carteira</h1>
     <p class="frase">Cada projeto percorre o mesmo caminho, do Canvas à decisão, em nove etapas. A matriz ordena a carteira, mostra até onde o dinheiro alcança e sugere uma saída para cada projeto.</p>
     <ol class="etapas-lista" aria-label="As nove etapas">${ETAPAS.map(e=>`<li><span class="num">${e.n}</span>${esc(e.t)}</li>`).join("")}</ol>
@@ -179,9 +194,15 @@ ACOES.fechar=async()=>{ try{ sessionStorage.removeItem("matriz.modo"); }catch(e)
   if(Dados.sb){ const {data}=await Dados.sb.auth.getSession(); if(data&&data.session){ ir("#/"); return abrirNuvem(data.session); } }
   S.modo=null; ir("#/"); render(); };
 ACOES.sair=async()=>{ await Dados.sair(); S.modo=null; S.base={}; S.est={}; S.canvas={}; ir("#/"); render(); };
-ACOES.entrar=async()=>{ const erro=await Dados.entrar($("#lg-e").value.trim().toLowerCase(),$("#lg-s").value); if(erro){ S.erro=erro; render(); } };
-ACOES.papel=(d,el)=>{ S.usuario.papel=el.value; };
-ACOES.set=d=>{ rset(d.k,d.num?+d.v:d.v); render(); };
+ACOES.entrar=async()=>{ if(S.entrando) return; const em=$("#lg-e").value.trim().toLowerCase(), se=$("#lg-s").value;
+  if(!em||!se){ S.erro="Informe o e-mail e a senha."; render(); $("#lg-e").value=em; return; }
+  S.entrando=true; S.erro=""; render(); $("#lg-e").value=em; $("#lg-s").value=se;
+  let erro; try{ erro=await Dados.entrar(em,se); }catch(e){ console.error(e); erro="Não foi possível entrar agora. Verifique a conexão e tente de novo."; }
+  S.entrando=false; if(erro){ S.erro=erro; render(); $("#lg-e").value=em; $("#lg-s").focus(); } };
+ACOES.verSenha=(d,b)=>{ const i=$("#lg-s"), ver=i.type==="password"; i.type=ver?"text":"password"; b.setAttribute("aria-pressed",String(ver)); b.textContent=ver?"Ocultar":"Mostrar"; };
+ACOES.papel=(d,el)=>{ S.usuario.papel=el.value; aviso("Agora você registra como "+el.value); };
+const sujar=()=>{ if(ROTA[0]==="etapa"||ROTA[0]==="projeto") SUJO=true; };   /* só onde há o que gravar; nos painéis, as escolhas são de vista */
+ACOES.set=d=>{ rset(d.k,d.num?+d.v:d.v); sujar(); render(); };
 
 /* ---------- carteira: o quadro dos projetos, por missão, por etapa ou por saída ---------- */
 ACOES.vista=d=>{ S.vista[d.k]=d.v; render(); };
@@ -212,6 +233,9 @@ function filtraQuadro(){
   document.querySelectorAll(".quadro .pc").forEach(el=>{ const fora=!!q&&!el.dataset.busca.includes(q); el.hidden=fora; if(!fora) n++; });
   document.querySelectorAll(".quadro .grupo").forEach(el=>el.classList.toggle("sem",!!q&&!!el.querySelector(".pc")&&!el.querySelector(".pc:not([hidden])")));
   const st=$("#busca-n"); if(st) st.textContent=q?(n===1?"1 projeto encontrado.":n+" projetos encontrados."):""; }
+/* aviso da avaliação: a primeira frase à vista; o resto, numa dobra */
+function faixaAval(av){ const tx=String(av.faixa||"").trim(), m=tx.match(/^(.*?[.!?])\s+(.+)$/s), um=m?m[1]:tx, resto=m?m[2]:"";
+  return `<div class="nota at faixa-aval"><p><b>${esc(av.titulo||"Avaliação da carteira")}.</b> ${esc(um)} <a href="#/metodo">Como a avaliação foi feita</a></p>${resto?dobra("faixaAval","Ler o aviso completo",`<p>${esc(resto)}</p>`):""}</div>`; }
 function vInicio(M){
   const P=projetos(), r=rec(), t=tetoAtual(), soma=somaPedidos(), g=["missao","etapa","saida"].includes(S.vista.grupo)?S.vista.grupo:(S.vista.grupo="missao");
   const cs={}; P.forEach(c=>{ const s=saidaDe(c).saida; if(s) cs[s]=(cs[s]||0)+1; });
@@ -227,11 +251,11 @@ function vInicio(M){
       ["projetos na carteira",P.length],["pedidos de recurso novo",esc(rsMi(soma))],
       [t.publicado?"teto de referência publicado":"teto no cenário de "+Math.round((t.parte||1)*100)+"% dos pedidos",esc(rsMi(t.valor))],
       ["acima da linha do teto",r.ordem.length?nDentro+" de "+r.ordem.length:"—"]]})
-   +`${av?`<p class="nota at faixa-aval"><b>${esc(av.titulo||"Avaliação da carteira")}.</b> ${esc(av.faixa||"")} <a href="#/metodo">Como a avaliação foi feita</a></p>`:""}
+   +`${av?faixaAval(av):""}
    <div class="ferramentas${av?" espaco-p":""}">${abas("grupo",[["missao","Por missão"],["etapa","Por etapa"],["saida","Por saída"]],"Agrupar os projetos")}
      <label class="busca">Buscar projeto <input type="search" id="busca" placeholder="Nome ou código" value="${esc(S.vista.busca||"")}" autocomplete="off"></label></div>
    <ul class="legenda" aria-label="Saídas até agora"><li class="rot">Saídas até agora</li>${SAIDAS.map(([k,x])=>`<li><span class="tag ${clsSaida(k)}">${esc(x)}</span><b>${cs[k]||0}</b></li>`).join("")}</ul>
-   <ul class="legenda l2" aria-label="Etiquetas nos cartões"><li class="rot">Nos cartões</li><li><span class="tag etq">Etiqueta</span>relevância política</li><li><span class="tag at">Fronteira</span>um ponto em uma nota muda o lado da linha</li><li><span class="tag res-par">Alerta</span>repete a entrega de outro projeto</li><li><span class="tag">Etapa</span>ainda sem saída: onde o projeto está</li></ul>
+   ${dobra("legCartoes","Legenda das etiquetas nos cartões",`<ul class="legenda l2" aria-label="Etiquetas nos cartões"><li><span class="tag etq">Etiqueta</span>relevância política</li><li><span class="tag at">Fronteira</span>um ponto em uma nota muda o lado da linha</li><li><span class="tag res-par">Alerta</span>repete a entrega de outro projeto</li><li><span class="tag">Etapa</span>ainda sem saída: onde o projeto está</li></ul>`,"leg-dobra")}
    <p class="meta" id="busca-n" role="status"></p>
    ${quadro(g)}
    ${faixa("am","Com etiqueta de relevância política","Entram primeiro no teto e não são barrados.",etq,["#/etiqueta","A etiqueta, do início ao fim"])}
@@ -270,28 +294,38 @@ function resumoEtapa(c,n){
     case 7: return l.saida?"Sugestão: "+l.rotulo.toLowerCase()+". "+l.motivo+(l.condicao?" "+l.condicao:"")+(l.alerta?" "+l.alerta:""):(l.estado||"");
     case 8: return d?(d.tipo==="seguir"?"Sugestão confirmada.":"Decisão diferente da sugestão: "+rotSaida(d.saida).toLowerCase()+". Motivo: "+d.motivo):"";
     case 9: return d?(e.log||[]).length+" registros guardados junto ao Canvas.":""; } }
+/* o que o Canvas diz: só as linhas preenchidas; sem nenhuma, aponta onde ler o documento */
+function blocoCanvas(c){ const d=S.canvas[c.code]||{}, L=[["Foco",d.foco],["Eixo",d.eixo],["Problema",c.problema],["Meta",c.meta],["Evidência",c.evidencia]].filter(x=>String(x[1]||"").trim());
+  const ler=`<p class="meta${L.length?" espaco-p":""}">O documento completo abre ao lado do trabalho nas etapas 3, 4 e 5. <a href="#/etapa/3/${encodeURIComponent(c.code)}">Ler o Canvas</a></p>`;
+  return `<section class="bloco"><h2>O que o Canvas diz</h2>${L.length?`<dl class="gloss curto">${L.map(([t,v])=>`<dt>${t}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`:""}${ler}</section>`; }
 function vProjeto(M,c){
   const at=estacao(c), s=saidaDe(c), l=linhaDe(c.code);
   const li=ETAPAS.map(e=>{ const r=resumoEtapa(c,e.n), agora=e.n===at, feito=!agora&&!!r&&(e.n<at||e.n===1||e.n===7), pulo=!r&&e.n<at;
     return `<li class="${agora?"agora":feito?"feito":""}"><span class="num">${e.n}</span><div><h3>${esc(e.t)}</h3><p>${esc(r||(pulo?"O projeto não passou por esta etapa: saiu antes.":agora?"O projeto está aqui.":"Ainda não chegou."))}</p></div>
       <div>${agora&&e.n<=6?`<a class="bt peq" href="#/etapa/${e.n}/${encodeURIComponent(c.code)}">Trabalhar nesta etapa</a>`:agora?`<a class="bt peq" href="#/etapa/${e.n}">Abrir a etapa</a>`:feito&&e.n>=2&&e.n<=6?`<a class="bt discreto peq" href="#/etapa/${e.n}/${encodeURIComponent(c.code)}">Rever</a>`:""}</div></li>`; }).join("");
   M.innerHTML=pgCab({onde:`<a href="#/">Carteira</a>`,cls:"proj "+clsM(c),titulo:c.code+": "+c.nome,
-      extra:`<p class="pg-sit">${s.saida?`<span class="tag ${clsSaida(s.saida)}">${s.decidida?"Decidido":"Sugestão"}: ${esc(rotSaida(s.saida))}</span>`:`<span class="tag res-nada">Sem saída ainda</span>`}<span class="tag">Etapa ${at}: ${esc(ETAPAS[at-1].curto)}</span>${etiquetado(c.code)?`<span class="tag etq">Etiqueta de relevância política</span>`:""}${l.fronteira?`<span class="tag at">Caso de fronteira</span>`:""}${tagAlerta(c)}</p>${licaoDe(c)?`
+      extra:`<p class="pg-sit">${s.saida?`<span class="tag ${clsSaida(s.saida)}">${s.decidida?"Decidido":"Sugestão"}: ${esc(rotSaida(s.saida))}</span>`:`<span class="tag res-nada">Sem saída ainda</span>`}<span class="tag">Etapa ${at}: ${esc(ETAPAS[at-1].curto)}</span>${etiquetado(c.code)?`<span class="tag etq">Etiqueta de relevância política</span>`:""}${l.fronteira?`<span class="tag at">Caso de fronteira</span>`:""}${tagAlerta(c)}</p><p class="acoes pg-acao"><a class="bt" href="#/etapa/${at}${at<=6?"/"+encodeURIComponent(c.code):""}">${at<=6?"Trabalhar na":"Abrir a"} etapa ${at}: ${esc(ETAPAS[at-1].curto)}</a></p>${licaoDe(c)?`
        <p class="nota licao espaco-p"><b>O que este exemplo mostra.</b> ${esc(licaoDe(c))}</p>`:""}`,
       fatos:[["Missão",`${tagMissao(c)} ${esc(MISSOES[mDe(c)])}${missaoDe(c)!==missaoCanvas(c)?` <span class="meta">(o Canvas indicava ${esc(MISSOES[missaoCanvas(c)]||"—")})</span>`:""}`],
         ["Unidade",esc(c.unidade||"—")],["Diretoria",esc(DIRETORIAS[c.dir]||c.dir||"—")],["Pedido novo",+c.novos>0?brl(c.novos):"não há"],["Projeto",ehNovo(c)?"novo":"em execução"],l.valor!=null?["Valor",nf(l.valor)+(l.farol?" "+sinal(l.farol):"")]:null]})
    +`<div class="pilha"><div class="duas-p"><section class="bloco"><h2>Percurso pelas nove etapas</h2><ol class="percurso">${li}</ol></section>
-     <div class="pilha"><section class="bloco"><h2>O que o Canvas diz</h2><dl class="gloss curto"><dt>Problema</dt><dd>${esc(c.problema||"—")}</dd><dt>Meta</dt><dd>${esc(c.meta||"—")}</dd><dt>Evidência</dt><dd>${esc(c.evidencia||"—")}</dd></dl></section>${blocoAbdi(c)}</div></div>
+     <div class="pilha">${blocoCanvas(c)}${blocoAbdi(c)}</div></div>
     ${blocoEvidencias(c)}
     <section class="bloco"><h2>Registro</h2>${(E(c.code).log||[]).length?`<ol class="diario">${E(c.code).log.slice().reverse().map(g=>`<li><time>${esc(dataHora(g.em))}</time><span>Etapa ${g.etapa}: ${esc(g.oque)} <span class="meta">${esc(g.por)}</span></span></li>`).join("")}</ol>`:`<p class="meta">Nada registrado ainda.</p>`}</section></div>`; }
 
 /* ---------- eventos e partida ---------- */
 document.addEventListener("click",ev=>{ const lk=window.ROTA_SIMPLES&&ev.target.closest('a[href^="#/"]'); if(lk){ ev.preventDefault(); ir(lk.getAttribute("href")); return; }
-  const b=ev.target.closest("[data-acao]"); if(!b) return; const f=ACOES[b.dataset.acao]; if(f){ ev.preventDefault(); f(b.dataset,b); } });
+  const b=ev.target.closest("[data-acao]"); if(!b) return; const f=ACOES[b.dataset.acao]; if(f){ ev.preventDefault(); if(/(Fechar|Cancelar)$/.test(b.dataset.acao)) SUJO=false; f(b.dataset,b); } });
+/* abas: setas para os lados trocam de aba, como em qualquer conjunto de abas */
+document.addEventListener("keydown",ev=>{ const t=ev.target; if(!t.matches||!t.matches('.aba[role="tab"]')) return; const L=[...t.parentElement.querySelectorAll('.aba[role="tab"]')], i=L.indexOf(t);
+  const j=ev.key==="ArrowRight"?(i+1)%L.length:ev.key==="ArrowLeft"?(i-1+L.length)%L.length:ev.key==="Home"?0:ev.key==="End"?L.length-1:-1; if(j<0) return; ev.preventDefault(); L[j].focus(); L[j].click(); });
+window.addEventListener("beforeunload",ev=>{ if(SUJO&&S.modo==="nuvem"){ ev.preventDefault(); ev.returnValue=""; } });
+/* gravou, deixou de haver resposta pendente */
+["gravarProjeto","gravarCiclo","gravarCanvas"].forEach(m=>{ const f=Dados[m]; Dados[m]=async function(...a){ const r=await f.apply(this,a); SUJO=false; return r; }; });
 document.addEventListener("input",ev=>{ const t=ev.target;
   if(t.dataset&&t.dataset.moeda){ const dig=t.value.slice(0,t.selectionStart==null?t.value.length:t.selectionStart).replace(/[^\d,]/g,"").length, f=moedaMascara(t.value); if(f!==t.value){ t.value=f; let n=0,pos=f.length; if(!dig) pos=Math.min(f.length,f.indexOf("R$ ")===0?3:0); else for(let i=3;i<f.length;i++){ if(/[\d,]/.test(f[i])&&++n===dig){ pos=i+1; break; } } try{ t.setSelectionRange(pos,pos); }catch(e){} } }
   if(t.id==="busca"){ S.vista.busca=t.value; filtraQuadro(); }
-  if(t.dataset&&t.dataset.rasc) rset(t.dataset.rasc,t.type==="checkbox"?t.checked:t.value); });
+  if(t.dataset&&t.dataset.rasc){ rset(t.dataset.rasc,t.type==="checkbox"?t.checked:t.value); sujar(); } });
 /* dobras (atividades da etapa etc.): a página se redesenha a cada resposta, então a dobra aberta fica guardada */
 document.addEventListener("toggle",ev=>{ const d=ev.target; if(d&&d.dataset&&d.dataset.dobra) S.vista.dobras[d.dataset.dobra]=d.open; },true);
 document.addEventListener("change",ev=>{ const t=ev.target; if(t.dataset&&t.dataset.muda){ const f=ACOES[t.dataset.muda]; if(f) f(t.dataset,t); } });

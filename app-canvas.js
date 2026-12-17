@@ -153,8 +153,9 @@ ACOES.cvExcluirSim=async d=>{ const c=S.canvas[d.code]; delete R.cvExc; if(!c||c
    pelo formulário em folhas, no formato de página, para ler, baixar em PDF ou imprimir.
    O corpo do leitor é reaproveitado de uma resposta para a outra: a leitura não volta ao começo a cada clique. */
 const LEITOR={rota:null,chave:null,node:null,rolagem:0,pdfs:{},carga:null};
-const PDFJS_BASE="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
-const PDFLIB_URL="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
+/* bibliotecas de PDF servidas pelo próprio site (pasta lib): pdf.js 3.11.174 e pdf-lib 1.17.1 */
+const PDFJS_BASE="lib/";
+const PDFLIB_URL="lib/pdf-lib.min.js";
 const LV_NADA="Não preenchido", LV_VAZIO=`<span class="vazio">${LV_NADA}</span>`;
 const lvData=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v))?dataBR(String(v)):String(v);
 
